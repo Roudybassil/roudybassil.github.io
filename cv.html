@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CV</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <header class="page-header">
+    <h1>Curriculum Vitae</h1>
+    <p>Education · Experience · Skills</p>
+    <div class="gold-line"></div>
+  </header>
+
+  <main id="cvMain"></main>
+
+  <footer>
+    <p>© 2025 <span id="footerName">Student Portal</span> · USEK</p>
+  </footer>
+
+  <!-- Add Student Modal -->
+  <div class="as-modal-overlay" id="addStudentModal">
+    <div class="as-modal">
+      <button class="as-modal-close" onclick="closeAddStudent()">✕</button>
+      <h3>➕ Add New Student</h3>
+      <div class="as-grid">
+        <div class="form-group full"><label>Full Name *</label><input id="asName" placeholder="e.g. Maya Khoury"/></div>
+        <div class="form-group"><label>Major / Program</label><input id="asMajor" placeholder="e.g. Business Computing"/></div>
+        <div class="form-group"><label>University</label><input id="asUniversity" placeholder="e.g. USEK" value="USEK"/></div>
+        <div class="form-group"><label>Email</label><input id="asEmail" placeholder="student@usek.edu.lb" type="email"/></div>
+        <div class="form-group"><label>Phone</label><input id="asPhone" placeholder="+961 XX XXX XXX"/></div>
+        <div class="form-group"><label>Location</label><input id="asLocation" placeholder="Lebanon" value="Lebanon"/></div>
+        <div class="form-group full"><label>LinkedIn URL</label><input id="asLinkedin" placeholder="linkedin.com/in/yourprofile"/></div>
+        <div class="form-group full"><label>Short Bio</label><textarea id="asBio" placeholder="Write a short intro…"></textarea></div>
+      </div>
+      <div class="as-modal-actions">
+        <button class="btn-primary" onclick="saveNewStudent()">💾 Add Student</button>
+        <button class="btn-secondary" onclick="closeAddStudent()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="students.js"></script>
+  <script>
+    injectNav("cv");
+
+    const students = loadStudents();
+    const s = getActiveStudent(students);
+    document.getElementById("footerName").textContent = s.name;
+    document.title = "CV — " + s.name;
+
+    function tag(text) { return '<span class="tag">' + escH(text) + '</span>'; }
+
+    function renderCVEntry(e) {
+      return `<div class="cv-entry">
+        <div class="cv-entry-header">
+          <strong>${escH(e.title||e.degree)}</strong>
+          <span class="date">${escH(e.year)}</span>
+        </div>
+        <p>${escH(e.org||e.school||"")}</p>
+        ${e.note ? '<p>'+escH(e.note)+'</p>' : ''}
+        ${e.desc ? '<p>'+escH(e.desc)+'</p>' : ''}
+      </div>`;
+    }
+
+    const edu  = (s.education  || []).map(renderCVEntry).join('<hr class="divider"/>');
+    const exp  = (s.experience || []).map(renderCVEntry).join('<hr class="divider"/>');
+    const proj = (s.projects   || []).map(renderCVEntry).join('<hr class="divider"/>');
+
+    const sk = s.skills || {};
+    const techTags = (sk.technical||[]).map(tag).join("");
+    const busTags  = (sk.business ||[]).map(tag).join("");
+    const langTags = (sk.languages||[]).map(tag).join("");
+
+    document.getElementById("cvMain").innerHTML = `
+      <!-- Personal -->
+      <div class="card">
+        <div class="cv-header-info">
+          <div class="cv-avatar">${escH(initials(s.name))}</div>
+          <div>
+            <h2 style="margin-bottom:.25rem;">${escH(s.name)}</h2>
+            <p style="margin:0;font-size:1rem;color:var(--gold);font-weight:700;">${escH(s.major)} — ${escH(s.university)}</p>
+            <div class="cv-contact-bar">
+              ${s.email    ? '<span>📧 '+escH(s.email)+'</span>'    : ''}
+              ${s.phone    ? '<span>📞 '+escH(s.phone)+'</span>'    : ''}
+              ${s.location ? '<span>📍 '+escH(s.location)+'</span>' : ''}
+              ${s.linkedin ? '<span>🔗 <a href="'+escH(s.linkedin)+'" target="_blank">LinkedIn</a></span>' : ''}
+            </div>
+          </div>
+        </div>
+        <hr class="divider"/>
+        <p>${escH(s.bio)}</p>
+      </div>
+
+      <!-- Education -->
+      <div class="card">
+        <div class="section-title"><h2>🎓 Education</h2></div>
+        ${edu || '<p>No education entries yet.</p>'}
+      </div>
+
+      <!-- Experience -->
+      <div class="card">
+        <div class="section-title"><h2>💼 Experience</h2></div>
+        ${exp || '<p>No experience entries yet.</p>'}
+      </div>
+
+      <!-- Projects -->
+      <div class="card">
+        <div class="section-title"><h2>🚀 Projects</h2></div>
+        ${proj || '<p>No projects yet.</p>'}
+      </div>
+
+      <!-- Skills -->
+      <div class="card">
+        <div class="section-title"><h2>🛠 Skills</h2></div>
+        ${techTags ? '<h3>Technical</h3><div class="skill-tags">'+techTags+'</div>' : ''}
+        ${busTags  ? '<h3 style="margin-top:1.2rem;">Business</h3><div class="skill-tags">'+busTags+'</div>' : ''}
+        ${langTags ? '<h3 style="margin-top:1.2rem;">Languages</h3><div class="skill-tags">'+langTags+'</div>' : ''}
+        ${!techTags && !busTags && !langTags ? '<p>No skills listed yet.</p>' : ''}
+      </div>
+    `;
+  </script>
+</body>
+</html>

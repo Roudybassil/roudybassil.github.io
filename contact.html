@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Contact</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <header class="page-header">
+    <h1>Contact</h1>
+    <p id="contactSubtitle">Fill out the form and I'll get back to you soon</p>
+    <div class="gold-line"></div>
+  </header>
+
+  <main>
+    <div class="card" style="border-left:none;padding:0;box-shadow:none;background:transparent;">
+      <div class="contact-grid">
+
+        <div class="card">
+          <h3>Get In Touch</h3>
+          <p>Feel free to reach out for collaborations, academic questions, or opportunities!</p>
+          <hr class="divider"/>
+          <div class="info-item"><span class="info-icon">📧</span><div><strong>Email</strong><p id="infoEmail">—</p></div></div>
+          <div class="info-item"><span class="info-icon">📞</span><div><strong>Phone</strong><p id="infoPhone">—</p></div></div>
+          <div class="info-item"><span class="info-icon">🎓</span><div><strong>University</strong><p id="infoUni">—</p></div></div>
+          <div class="info-item"><span class="info-icon">📍</span><div><strong>Location</strong><p id="infoLoc">—</p></div></div>
+          <div class="info-item" id="infoLinkedinRow" style="display:none;">
+            <span class="info-icon">🔗</span>
+            <div><strong>LinkedIn</strong><p id="infoLinkedin"></p></div>
+          </div>
+          <div class="info-item"><span class="info-icon">🕐</span><div><strong>Response Time</strong><p>Within 24–48 hours</p></div></div>
+        </div>
+
+        <div class="card">
+          <h3 id="formTitle">Send a Message</h3>
+          <hr class="divider"/>
+          <div id="contactForm">
+            <div class="form-group"><label for="fullName">Full Name <span style="color:#e05252">*</span></label><input type="text" id="fullName" placeholder="Your name"/><p class="error-msg" id="fullNameError">⚠ At least 3 characters required.</p></div>
+            <div class="form-group"><label for="email">Email <span style="color:#e05252">*</span></label><input type="email" id="email" placeholder="you@example.com"/><p class="error-msg" id="emailError">⚠ Enter a valid email address.</p></div>
+            <div class="form-group"><label for="phone">Phone <span style="color:#bbb;font-weight:400;">(optional)</span></label><input type="tel" id="phone" placeholder="+961 XX XXX XXX"/><p class="error-msg" id="phoneError">⚠ Invalid phone format.</p></div>
+            <div class="form-group">
+              <label for="subject">Subject <span style="color:#e05252">*</span></label>
+              <select id="subject">
+                <option value="">— Select —</option>
+                <option value="collaboration">Collaboration / Project</option>
+                <option value="job">Job / Internship</option>
+                <option value="academic">Academic Question</option>
+                <option value="feedback">Feedback</option>
+                <option value="other">Other</option>
+              </select>
+              <p class="error-msg" id="subjectError">⚠ Please select a subject.</p>
+            </div>
+            <div class="form-group"><label for="message">Message <span style="color:#e05252">*</span></label><textarea id="message" placeholder="Write your message…"></textarea><p class="error-msg" id="messageError">⚠ Minimum 20 characters.</p></div>
+            <div class="form-group" style="display:flex;align-items:flex-start;gap:.7rem;">
+              <input type="checkbox" id="agree" style="width:auto;margin-top:3px;accent-color:var(--navy);"/>
+              <label for="agree" style="text-transform:none;font-size:.88rem;font-weight:400;letter-spacing:0;">I agree that my data will be used to respond to my request.</label>
+            </div>
+            <p class="error-msg" id="agreeError" style="margin-top:-.5rem;">⚠ You must agree before sending.</p>
+            <button type="button" class="btn" onclick="validateForm()">Send Message ✈</button>
+            <div class="success-msg" id="successMsg">✅ Thank you! Your message has been sent.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2025 <span id="footerName">Student Portal</span> · USEK</p>
+  </footer>
+
+  <!-- Add Student Modal -->
+  <div class="as-modal-overlay" id="addStudentModal">
+    <div class="as-modal">
+      <button class="as-modal-close" onclick="closeAddStudent()">✕</button>
+      <h3>➕ Add New Student</h3>
+      <div class="as-grid">
+        <div class="form-group full"><label>Full Name *</label><input id="asName" placeholder="e.g. Maya Khoury"/></div>
+        <div class="form-group"><label>Major / Program</label><input id="asMajor" placeholder="e.g. Business Computing"/></div>
+        <div class="form-group"><label>University</label><input id="asUniversity" placeholder="e.g. USEK" value="USEK"/></div>
+        <div class="form-group"><label>Email</label><input id="asEmail" placeholder="student@usek.edu.lb" type="email"/></div>
+        <div class="form-group"><label>Phone</label><input id="asPhone" placeholder="+961 XX XXX XXX"/></div>
+        <div class="form-group"><label>Location</label><input id="asLocation" placeholder="Lebanon" value="Lebanon"/></div>
+        <div class="form-group full"><label>LinkedIn URL</label><input id="asLinkedin" placeholder="linkedin.com/in/yourprofile"/></div>
+        <div class="form-group full"><label>Short Bio</label><textarea id="asBio" placeholder="Write a short intro…"></textarea></div>
+      </div>
+      <div class="as-modal-actions">
+        <button class="btn-primary" onclick="saveNewStudent()">💾 Add Student</button>
+        <button class="btn-secondary" onclick="closeAddStudent()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="students.js"></script>
+  <script>
+    injectNav("contact");
+
+    const students = loadStudents();
+    const s = getActiveStudent(students);
+    document.getElementById("footerName").textContent    = s.name;
+    document.getElementById("contactSubtitle").textContent = "Send " + s.name + " a message";
+    document.getElementById("formTitle").textContent     = "Send " + s.name.split(" ")[0] + " a Message";
+    document.title = "Contact — " + s.name;
+
+    document.getElementById("infoEmail").textContent = s.email    || "Not provided";
+    document.getElementById("infoPhone").textContent = s.phone    || "Not provided";
+    document.getElementById("infoUni").textContent   = s.university + " · " + s.major;
+    document.getElementById("infoLoc").textContent   = s.location || "Lebanon";
+    if (s.linkedin) {
+      document.getElementById("infoLinkedinRow").style.display = "flex";
+      document.getElementById("infoLinkedin").innerHTML = '<a href="'+escH(s.linkedin)+'" target="_blank">'+escH(s.linkedin.replace("https://",""))+'</a>';
+    }
+
+    // Form validation
+    function showError(f,e){document.getElementById(f).classList.add("error");document.getElementById(f).classList.remove("valid");document.getElementById(e).style.display="block";}
+    function clearError(f,e){document.getElementById(f).classList.remove("error");document.getElementById(f).classList.add("valid");document.getElementById(e).style.display="none";}
+    function validateForm(){
+      let ok=true;
+      const name=document.getElementById("fullName").value.trim();
+      if(name.length<3){showError("fullName","fullNameError");ok=false;}else clearError("fullName","fullNameError");
+      const email=document.getElementById("email").value.trim();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showError("email","emailError");ok=false;}else clearError("email","emailError");
+      const phone=document.getElementById("phone").value.trim();
+      if(phone&&!/^[\d\s\+\-\(\)]{7,15}$/.test(phone)){showError("phone","phoneError");ok=false;}
+      else{document.getElementById("phone").classList.remove("error","valid");document.getElementById("phoneError").style.display="none";}
+      if(!document.getElementById("subject").value){showError("subject","subjectError");ok=false;}else clearError("subject","subjectError");
+      const msg=document.getElementById("message").value.trim();
+      if(msg.length<20){showError("message","messageError");ok=false;}else clearError("message","messageError");
+      if(!document.getElementById("agree").checked){document.getElementById("agreeError").style.display="block";ok=false;}
+      else document.getElementById("agreeError").style.display="none";
+      if(ok){
+        document.getElementById("successMsg").style.display="block";
+        ["fullName","email","phone","subject","message"].forEach(id=>{document.getElementById(id).value="";document.getElementById(id).classList.remove("valid");});
+        document.getElementById("agree").checked=false;
+      }else document.getElementById("successMsg").style.display="none";
+    }
+    document.getElementById("fullName").addEventListener("input",function(){if(this.value.trim().length>=3)clearError("fullName","fullNameError");else if(this.value.length>0)showError("fullName","fullNameError");});
+    document.getElementById("email").addEventListener("input",function(){if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.value.trim()))clearError("email","emailError");else if(this.value.length>0)showError("email","emailError");});
+    document.getElementById("message").addEventListener("input",function(){if(this.value.trim().length>=20)clearError("message","messageError");else if(this.value.length>0)showError("message","messageError");});
+    document.getElementById("subject").addEventListener("change",function(){if(this.value)clearError("subject","subjectError");});
+  </script>
+</body>
+</html>

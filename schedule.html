@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Schedule</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <header class="page-header">
+    <h1>Weekly Course Schedule</h1>
+    <p id="schedSubtitle">Business Computing · USEK · Academic Year 2024–2025</p>
+    <div class="gold-line"></div>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="edit-bar">
+        <h2 style="margin:0;">My Timetable</h2>
+        <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;">
+          <button class="btn-reset" onclick="resetSchedule()">↺ Reset</button>
+          <button class="btn-edit" id="editBtn" onclick="toggleEditMode()">✏️ Edit Schedule</button>
+        </div>
+      </div>
+      <p class="edit-hint" id="editHintText">✏️ Edit mode is ON — click any cell to add, edit, or clear a course.</p>
+      <p id="normalText">Below is the weekly schedule. Click <strong>Edit Schedule</strong> to modify any cell.</p>
+
+      <div class="schedule-wrapper">
+        <table class="schedule-table" id="scheduleTable">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Monday</th><th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleBody"></tbody>
+        </table>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot"></div> Scheduled Course</div>
+        <div class="legend-item"><span style="color:#bbb;font-size:.88rem;">—</span>&nbsp; Free Period</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Course Summary</h2>
+      <hr class="divider"/>
+      <div id="courseSummaryGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:.5rem;"></div>
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2025 <span id="footerName">Student Portal</span> · USEK</p>
+  </footer>
+
+  <!-- Cell Edit Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h3 id="modalTitle">Edit Cell</h3>
+      <div class="form-group"><label for="inputCode">Course Code</label><input type="text" id="inputCode" placeholder="e.g. CSC350" maxlength="12"/></div>
+      <div class="form-group"><label for="inputName">Course Name</label><input type="text" id="inputName" placeholder="e.g. Web Programming" maxlength="50"/></div>
+      <div class="form-group"><label for="inputRoom">Room (optional)</label><input type="text" id="inputRoom" placeholder="e.g. Lab 2" maxlength="30"/></div>
+      <div class="modal-actions">
+        <button class="btn-save"   onclick="saveCell()">💾 Save</button>
+        <button class="btn-clear"  onclick="clearCell()">🗑 Clear</button>
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Student Modal -->
+  <div class="as-modal-overlay" id="addStudentModal">
+    <div class="as-modal">
+      <button class="as-modal-close" onclick="closeAddStudent()">✕</button>
+      <h3>➕ Add New Student</h3>
+      <div class="as-grid">
+        <div class="form-group full"><label>Full Name *</label><input id="asName" placeholder="e.g. Maya Khoury"/></div>
+        <div class="form-group"><label>Major / Program</label><input id="asMajor" placeholder="e.g. Business Computing"/></div>
+        <div class="form-group"><label>University</label><input id="asUniversity" placeholder="e.g. USEK" value="USEK"/></div>
+        <div class="form-group"><label>Email</label><input id="asEmail" placeholder="student@usek.edu.lb" type="email"/></div>
+        <div class="form-group"><label>Phone</label><input id="asPhone" placeholder="+961 XX XXX XXX"/></div>
+        <div class="form-group"><label>Location</label><input id="asLocation" placeholder="Lebanon" value="Lebanon"/></div>
+        <div class="form-group full"><label>LinkedIn URL</label><input id="asLinkedin" placeholder="linkedin.com/in/yourprofile"/></div>
+        <div class="form-group full"><label>Short Bio</label><textarea id="asBio" placeholder="Write a short intro…"></textarea></div>
+      </div>
+      <div class="as-modal-actions">
+        <button class="btn-primary" onclick="saveNewStudent()">💾 Add Student</button>
+        <button class="btn-secondary" onclick="closeAddStudent()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="students.js"></script>
+  <script>
+    injectNav("schedule");
+
+    const students = loadStudents();
+    const s = getActiveStudent(students);
+    document.getElementById("footerName").textContent = s.name;
+    document.getElementById("schedSubtitle").textContent = s.major + " · " + s.university + " · Academic Year 2024–2025";
+    document.title = "Schedule — " + s.name;
+
+    // Per-student schedule key
+    const SCHED_KEY = "sched_" + s.id;
+
+    function loadGrid() {
+      try {
+        const raw = localStorage.getItem(SCHED_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch(e){}
+      // First load: use student's default schedule
+      return s.schedule || blankGrid();
+    }
+    function saveGrid(g) { localStorage.setItem(SCHED_KEY, JSON.stringify(g)); }
+
+    let grid = loadGrid();
+    let editMode = false;
+    let activeCell = null;
+
+    function renderTable() {
+      const tbody = document.getElementById("scheduleBody");
+      tbody.innerHTML = "";
+      TIME_SLOTS.forEach((slot, ri) => {
+        const tr = document.createElement("tr");
+        const td0 = document.createElement("td");
+        td0.innerHTML = slot.replace("–","<br/>");
+        tr.appendChild(td0);
+        DAYS.forEach((_, ci) => {
+          const td = document.createElement("td");
+          const c  = grid[ri][ci];
+          if (c) {
+            td.className = "course-cell";
+            td.innerHTML = escH(c.name) + '<small>' + escH(c.code) + (c.room ? ' · '+escH(c.room) : '') + '</small>';
+          } else {
+            td.className = "free-cell";
+            td.textContent = "—";
+          }
+          if (editMode) td.addEventListener("click", () => openModal(ri, ci));
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      renderSummary();
+    }
+
+    function renderSummary() {
+      const seen = {};
+      grid.forEach(row => row.forEach(c => { if(c && !seen[c.code]) seen[c.code] = c.name; }));
+      const el = document.getElementById("courseSummaryGrid");
+      const entries = Object.entries(seen);
+      el.innerHTML = entries.length
+        ? entries.map(([code,name]) => `<div><strong style="color:var(--navy);">${escH(code)} — ${escH(name)}</strong><p style="font-size:.88rem;margin:.2rem 0 0;">${escH(s.university)} · ${escH(s.major)}</p></div>`).join("")
+        : '<p style="color:var(--muted)">No courses scheduled yet.</p>';
+    }
+
+    function toggleEditMode() {
+      editMode = !editMode;
+      const btn  = document.getElementById("editBtn");
+      const card = document.getElementById("scheduleTable").closest(".card");
+      btn.textContent = editMode ? "✅ Done Editing" : "✏️ Edit Schedule";
+      editMode ? btn.classList.add("active") : btn.classList.remove("active");
+      editMode ? card.classList.add("edit-mode") : card.classList.remove("edit-mode");
+      document.getElementById("editHintText").style.display = editMode ? "block" : "none";
+      document.getElementById("normalText").style.display   = editMode ? "none"  : "block";
+      renderTable();
+    }
+
+    function openModal(r, c) {
+      activeCell = {r, c};
+      const course = grid[r][c];
+      document.getElementById("modalTitle").textContent = TIME_SLOTS[r] + " · " + DAYS[c];
+      document.getElementById("inputCode").value = course ? course.code : "";
+      document.getElementById("inputName").value = course ? course.name : "";
+      document.getElementById("inputRoom").value = course ? course.room : "";
+      document.getElementById("modalOverlay").classList.add("open");
+      document.getElementById("inputName").focus();
+    }
+    function closeModal() { document.getElementById("modalOverlay").classList.remove("open"); activeCell=null; }
+
+    function saveCell() {
+      if (!activeCell) return;
+      const code = document.getElementById("inputCode").value.trim();
+      const name = document.getElementById("inputName").value.trim();
+      const room = document.getElementById("inputRoom").value.trim();
+      grid[activeCell.r][activeCell.c] = (name||code) ? {code:code||"—", name:name||"Course", room} : null;
+      saveGrid(grid); closeModal(); renderTable();
+    }
+    function clearCell() {
+      if (!activeCell) return;
+      grid[activeCell.r][activeCell.c] = null;
+      saveGrid(grid); closeModal(); renderTable();
+    }
+    function resetSchedule() {
+      if (!confirm("Reset to default schedule?")) return;
+      localStorage.removeItem(SCHED_KEY);
+      grid = s.schedule || blankGrid();
+      saveGrid(grid);
+      if (editMode) toggleEditMode(); else renderTable();
+    }
+
+    document.getElementById("modalOverlay").addEventListener("click", e => { if(e.target===e.currentTarget) closeModal(); });
+    document.addEventListener("keydown", e => {
+      if (e.key==="Enter" && document.getElementById("modalOverlay").classList.contains("open")) saveCell();
+      if (e.key==="Escape") { closeModal(); }
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>
